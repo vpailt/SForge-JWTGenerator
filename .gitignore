@@ -1,0 +1,26 @@
+# Node
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+
+# IDE / editor
+.vscode/
+.sf/
+.idea/
+*.swp
+*.local
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Build artifacts
+build.log
+
+# Claude Code (état local de session)
+.claude/scheduled_tasks.lock

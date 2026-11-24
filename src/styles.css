@@ -1,0 +1,170 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /*
+   * Two surfaces, and the distinction is the whole layout:
+   *
+   * - `--chrome` is the châssis. The sidebar, the status bar and the gutters
+   *   between panels are all the same continuous sheet, and it is the only
+   *   surface that touches the window edge. Nothing draws a border on it —
+   *   the sidebar and the status bar read as one because they *are* one.
+   * - `--background` is a sub-window laid on top of it: the page, each half of
+   *   a split, the update banner. Dialogs and popovers keep it too, being
+   *   floating panels of the same family.
+   *
+   * `--card` sits one step above the panel it is on, so a Card inside a page
+   * still reads as raised rather than dissolving into it.
+   */
+  :root {
+    --chrome: 240 6% 92%;
+    /* The panel edge is a seam, not a frame: what separates a sub-window from
+       the chrome is the change of surface, and a full-strength border on top of
+       that reads as a box drawn around every page. */
+    --panel-border: 240 6% 86%;
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --primary: 238 76% 60%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 240 5% 94%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 240 6% 88%;
+    --input: 240 6% 85%;
+    --ring: 238 76% 60%;
+    --radius: 0.5rem;
+    /* Corner of a sub-window, and the space that separates two of them. Both
+       are read from JS nowhere — change them here and the whole shell follows. */
+    --radius-panel: 0.7rem;
+    --gutter: 0.375rem;
+  }
+  /*
+   * Dark is a neutral near-black, not the blue-slate the shadcn default ships:
+   * the chrome is darker than the panels sitting on it, which is what gives the
+   * sub-windows their edge without a heavy border. A trace of hue (4 %) is kept
+   * so the indigo accent doesn't sit on a dead grey.
+   */
+  .dark {
+    --chrome: 240 4% 9%;
+    --panel-border: 240 4% 16%;
+    --background: 240 4% 12%;
+    --foreground: 210 10% 90%;
+    /* A card is barely lighter than the panel it sits on — three points, no
+       more. Its edge is what draws it, and the edge is *lighter than the card*
+       (see `--border`), which is the arrangement dark editors use: surface for
+       depth, border for outline. Pushing the surface to six points instead made
+       a raised block whose border, being darker, read as a shadow — the
+       opposite reading. */
+    --card: 240 4% 15%;
+    --card-foreground: 210 10% 90%;
+    --primary: 238 76% 65%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 240 4% 19%;
+    --secondary-foreground: 210 10% 90%;
+    --muted: 240 4% 17%;
+    --muted-foreground: 240 5% 63%;
+    --accent: 240 4% 20%;
+    --accent-foreground: 210 10% 90%;
+    --destructive: 0 62.8% 50.6%;
+    --destructive-foreground: 210 40% 98%;
+    /* Lighter than the card it outlines (15 % L), which is what makes a card
+       *drawn* rather than merely tinted.
+       Deliberately not `--panel-border` any more, and the difference is not an
+       oversight: a panel floats on the near-black chrome and needs almost
+       nothing to be read, while a card sits on a panel three points below it
+       and would otherwise dissolve into it. Two edges, two jobs.
+       Note that the "borders far too heavy" this went through was never this
+       value: Tailwind's preflight was painting every border `#e5e7eb` — 91 % L,
+       near-white — and no token could reach it (see the base rule above). */
+    --border: 240 4% 22%;
+    /* Brighter still: a control the user is meant to click into has to look
+       like one, which is the opposite requirement to an outline. */
+    --input: 240 4% 31%;
+    --ring: 238 76% 65%;
+  }
+}
+
+@layer base {
+  /*
+   * Every border in the app follows `--border`.
+   *
+   * Without this, Tailwind's preflight paints *every* element's border
+   * `#e5e7eb` — a near-white grey — and the `border` utility sets only a width.
+   * So every Card, every `rounded-md border` block, was outlined in a hard-coded
+   * light line that no theme token could reach: `--border` could be lowered
+   * three times over with nothing changing, since only `.panel` and a handful of
+   * explicit `border-border` rules ever read it. In light mode the accident was
+   * invisible (near-white on white); in dark mode it drew the wireframe.
+   *
+   * This is the shadcn base rule the project never had.
+   */
+  * {
+    @apply border-border;
+  }
+}
+
+@layer components {
+  /*
+   * A sub-window: the page, each half of a split, the update banner. `overflow:
+   * hidden` is what makes the rounded corner actually clip its content — every
+   * menu and tooltip inside a page goes through a Radix portal, so nothing that
+   * needs to escape the panel is rendered inside it.
+   */
+  .panel {
+    background-color: hsl(var(--background));
+    border: 1px solid hsl(var(--panel-border));
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+/* `--input`, not `--border`: the thumb is a control, and it follows the token
+   that stayed bright for controls rather than the one that was dimmed to a
+   seam. On `--border` it all but vanished against a dark panel. */
+::-webkit-scrollbar-thumb { background: hsl(var(--input)); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.6); }
+
+/*
+ * The three parts of a JWT, coloured as jwt.io does: header warm red, payload
+ * violet, signature green. The JSON viewer reuses the same palette for its
+ * tokens so the two halves of the screen read as one system.
+ */
+@layer base {
+  :root {
+    --jwt-header: 350 80% 52%;
+    --jwt-payload: 270 70% 55%;
+    --jwt-signature: 160 84% 32%;
+    --json-key: 222 47% 25%;
+    --json-string: 142 64% 34%;
+    --json-number: 217 85% 52%;
+    --json-literal: 25 90% 50%;
+  }
+  .dark {
+    --jwt-header: 350 90% 68%;
+    --jwt-payload: 270 85% 75%;
+    --jwt-signature: 160 64% 55%;
+    --json-key: 210 40% 85%;
+    --json-string: 142 60% 62%;
+    --json-number: 213 94% 72%;
+    --json-literal: 27 96% 70%;
+  }
+}
+
+.font-mono-code {
+  font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, "Liberation Mono", Menlo, monospace;
+}
